@@ -37,7 +37,7 @@
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--page); color: var(--ink);
   font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
-.wrap { max-width: 1080px; margin: 0 auto; padding: 24px 16px 48px; transition: opacity .2s; }
+.wrap { max-width: 1560px; margin: 0 auto; padding: 24px 16px 48px; transition: opacity .2s; }
 body.offline .wrap { opacity: .55; }
 h1, h2, h3, p { margin: 0; }
 .small { font-size: .85rem; color: var(--ink-2); }
@@ -138,11 +138,21 @@ td.mono, th.mono { font-size: .78rem; text-align: left; }
 .srow-bot { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .out-flag { color: var(--ink); font-weight: 600; }
 .out-flag::before { content: "\26A0\FE0E "; color: var(--warning); }
-.pg-name { font-size: clamp(2.4rem, 6vw, 3.4rem); line-height: 1.05; font-weight: 650; letter-spacing: -.02em; overflow-wrap: anywhere; margin: 0 0 14px; }
+.pg-name { font-size: clamp(2.2rem, 4vw, 3.2rem); line-height: 1.05; font-weight: 650; letter-spacing: -.02em; overflow-wrap: anywhere; margin: 0 0 14px; }
 .line-box { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 14px; padding: 10px 12px; background: var(--page); border: 1px solid var(--border); border-radius: 10px; }
 .line-box code { flex: 1; min-width: 0; font-size: .8rem; word-break: break-all; }
 .changes { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; font-size: .88rem; }
 .changes li::before { content: "\2022  "; color: var(--accent); }
+.pg-layout { display: grid; grid-template-columns: minmax(340px, 430px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.pg-res { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 12px 28px; }
+@media (max-width: 1240px) { .pg-res { grid-template-columns: minmax(0, 1fr); } }
+#pg-cm-card .cm { --cell: 22px; }
+.how summary { cursor: pointer; font-size: .85rem; color: var(--ink-2); }
+.how p { margin-top: 6px; }
+#pg-cm-card .kvs { margin: 8px 0; gap: 4px 18px; }
+#pg-cm-card .kv-val { font-size: 1.25rem; }
+.pg-right { display: grid; gap: 16px; min-width: 0; }
+@media (max-width: 980px) { .pg-layout { grid-template-columns: minmax(0, 1fr); } }
 .check { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
 .check input { accent-color: var(--accent); width: 16px; height: 16px; }
 .pager { display: flex; gap: 10px; align-items: center; justify-content: flex-end; margin-top: 12px; flex-wrap: wrap; }
@@ -392,7 +402,7 @@ footer { margin-top: 18px; text-align: center; }
 </div>
 
 <div id="tab-playground" role="tabpanel" aria-labelledby="btn-playground" hidden>
-  <section class="grid2">
+  <section class="pg-layout">
     <article class="card">
       <h3>Try your own values</h3>
       <p class="hint-box">Move a slider or type a number and the model answers at once. Try raising N and K and watch the recommendation change. Nothing here affects the live view.</p>
@@ -406,29 +416,30 @@ footer { margin-top: 18px; text-align: center; }
       <p id="pg-from" class="small"></p>
       <div id="pg-sliders"></div>
     </article>
+    <div class="pg-right">
     <article class="card" aria-live="polite">
+      <div class="pg-res"><div>
       <p class="small">Recommended crop for these values</p>
       <div id="pg-emoji" class="emoji" aria-hidden="true"></div>
       <h2 id="pg-name" class="pg-name">&nbsp;</h2>
       <div class="meter" role="meter" aria-label="Confidence score" aria-valuemin="0" aria-valuemax="100" id="pg-meter"><i id="pg-fill"></i></div>
       <div class="conf-row"><span id="pg-conf" class="conf-num">--</span><span class="small">confidence score</span></div>
-      <div id="pg-bars" style="margin-top:12px"></div>
       <h3 class="small" style="font-weight:600;color:var(--ink);margin-top:14px">What you changed</h3>
       <p id="pg-rec" class="small"></p>
       <ul id="pg-changes" class="changes"></ul>
+      </div><div>
+      <div id="pg-bars"></div>
       <div class="line-box"><code id="pg-line" class="mono"></code><button class="btn small" id="pg-copy">Copy</button></div>
       <p id="pg-note" class="small" hidden></p>
+      </div></div>
     </article>
-  </section>
-
-  <section class="stack" style="margin-top:16px">
     <article class="card" id="pg-cm-card">
       <div class="controls" style="margin:0 0 4px">
         <h3>Confusion matrix with your changes</h3><span class="spacer"></span>
         <label class="small check"><input type="checkbox" id="pg-apply" checked> Apply my changes to every test row</label>
       </div>
-      <p class="small">The model is tested on 440 rows it never learned from (20 per crop). Row = the true crop, column = what the model answered, so the blue diagonal is right answers and orange cells are mistakes.
-        Your changes (the current value minus the starting value) are added to <b>every</b> one of those rows, so you can see what a sensor that reads too high or too low would do to the model.</p>
+      <details class="how"><summary>How to read this</summary><p class="small">The model is tested on 440 rows it never learned from (20 per crop). Row = the true crop, column = what the model answered, so the blue diagonal is right answers and orange cells are mistakes.
+        Your changes (the current value minus the starting value) are added to <b>every</b> one of those rows, so you can see what a sensor that reads too high or too low would do to the model.</p></details>
       <p id="pg-cm-applied" class="small" style="margin-top:8px"></p>
       <div class="kvs four">
         <div><div class="kv-val" id="pg-cm-n">--</div><p class="small">Test rows</p></div>
@@ -453,6 +464,7 @@ footer { margin-top: 18px; text-align: center; }
         </div>
       </div>
     </article>
+    </div>
   </section>
 </div>
 
