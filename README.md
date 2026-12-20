@@ -10,6 +10,18 @@ Give it 7 soil/weather numbers, it tells you which of 22 crops fits best. Runs o
  N P K temperature humidity pH rainfall
 ```
 
+## 0. The short version
+
+| I want to... | Run (Windows: `START_HERE_windows.bat <step>`, Linux/macOS: `./start_linux_mac.sh <step>`) |
+|---|---|
+| see it work in 10 seconds | `demo` (this is also what a double-click does) |
+| open the **web dashboard** | `dashboard`, then the browser opens `http://127.0.0.1:8050` |
+| retrain the model | `train` (about 1 minute) |
+| check everything works | `test` (20 automatic checks) |
+
+How it fits together: **sensor lines** (`N=90,P=42,K=43,T=21.5,H=80.1,PH=6.5,R=202.9`) come in from the built-in fake sensor, the simulator, a serial port or (later) the ESP32 ->
+`live_predict.py` checks each line and asks the ONNX model -> the answer is printed (`demo`/`live`) or shown in the browser (`dashboard`). `train.py` makes the model file once from the 2,200-row dataset.
+
 ## 1. Start (first time needs internet, ~350 MB download, a few minutes)
 
 | Computer | What to do |
@@ -26,7 +38,7 @@ Other things to run (Windows: `START_HERE_windows.bat <step>`, Linux/macOS: `./s
 | Step | What it does | Time |
 |---|---|---|
 | `demo` (default) | fake sensor -> model -> recommendations on screen | 10 s |
-| `dashboard` | **dashboard in your web browser** with 3 tabs: *Live*, *Data* (browse the 2,200 training rows) and *Playground* (change N, K ... with sliders). Fake sensor by default; opens `http://127.0.0.1:8050` | until you press Ctrl+C |
+| `dashboard` | **dashboard in your web browser** with 4 tabs: *Live* (sensor values, raw text lines, live confusion matrix), *Models* (all 12 trained models + their confusion matrices), *Data* (browse the 2,200 training rows) and *Playground* (sliders for N, P, K ... with a confusion matrix that re-tests the model with your changes). Fake sensor by default; opens `http://127.0.0.1:8050` | until you press Ctrl+C |
 | `train` | trains 6 model types x 2 ways, compares them, saves the best | ~1 min |
 | `bench` | speed test of the saved model | 5 s |
 | `test` | 20 automatic checks of the whole pipeline | < 1 min |
@@ -78,6 +90,10 @@ annu_ml_cpu/
 4. **Live** (`live_predict.py`): each incoming line is parsed and range-checked (missing field, NaN, absurd value,
    pH 17 ... are rejected and never reach the model); good readings go to the model; the last 5 answers are averaged so
    the recommendation does not flicker.
+5. **Dashboard** (`dashboard.py` + `dashboard.html`): a small web server (Python standard library only) runs the same `LivePredictor` as step 4 on a background thread
+   and keeps the latest state in memory. The page asks it for fresh data once per second; the Data, Models and Playground tabs ask for the dataset,
+   the saved training results, and "what if" answers (`/api/predict`, `/api/confusion`). Nothing is stored and nothing leaves your computer.
+   Details of every tab and endpoint: `HOW_IT_WORKS.md`, section 8.
 
 ## 4. How to handle it
 
@@ -90,11 +106,12 @@ annu_ml_cpu/
 * **No rain sensor?** Leave out `R=...`; the laptop assumes a typical rainfall and the answer is less certain (see accuracy below).
 * **Moving to another laptop**: copy the folder **without `.venv`**, run the launcher. Needs internet once.
   Keep the path short on Windows (long paths can break PyTorch's install).
-* **Dashboard**: `python run.py dashboard` (Windows: `START_HERE_windows.bat dashboard`) opens a page in your browser. It takes the same sources as `live`, e.g.
+* **Dashboard** (best viewed on a laptop-wide screen; on a phone it stacks into one column): `python run.py dashboard` (Windows: `START_HERE_windows.bat dashboard`) opens a page in your browser. It takes the same sources as `live`, e.g.
   `python run.py dashboard --source listen://0.0.0.0:5555` for the ESP32; add `--host 0.0.0.0` to open it from a phone on the same Wi-Fi
   (`http://<laptop-ip>:8050`). Light or dark follows your computer; force one with `?theme=light` / `?theme=dark` on the address.
+  **Live tab** = recommended crop, best matches, 7 sensor tiles with trend lines, recent readings, the raw incoming text lines, session counts.
   **Data tab** = the training file as a table (filter by crop, page through it, each row shown as the text line a sensor would send).
-  **Playground tab** = sliders and number boxes for all 7 inputs; raise N and K and the recommendation changes at once, with a list of what you changed.
+  **Playground tab** = sliders and number boxes for all 7 inputs (sliders on the left, answer and matrix on the right); raise N and K and the recommendation changes at once, with a list of what you changed.
   Under the sliders is a **confusion matrix with your changes**: the model is re-tested on the 440 held-out rows with your changes (current value minus the starting value) added to every row,
   so you see how a sensor that reads too high or too low would hurt it (e.g. N +60 and K +150 on every row drops 99.1 % to about 9 %). The outlined cell is your single reading;
   untick *Apply my changes to every test row* to see the normal matrix again.
